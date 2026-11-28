@@ -1,4 +1,10 @@
-import CoreApp from "@/components/CoreApp";
+import AppShell from "@/components/AppShell";
+import GoalForm from "@/components/GoalForm";
+
 export default function NewGoal() {
-  return <CoreApp initialCreate />;
+  return (
+    <AppShell>
+      <GoalForm />
+    </AppShell>
+  );
 }

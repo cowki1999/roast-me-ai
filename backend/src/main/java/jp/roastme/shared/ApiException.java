@@ -1,4 +1,4 @@
-package jp.roastme.api;
+package jp.roastme.shared;
 
 public class ApiException extends RuntimeException {
 

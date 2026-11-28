@@ -36,27 +36,19 @@ public final class Views {
   @Schema(
     requiredProperties = {
       "id",
-      "status",
       "visibility",
       "personaId",
       "intensity",
       "text",
-      "audioUrl",
-      "videoUrl",
-      "pollAfterMs",
       "createdAt",
     }
   )
   public record Roast(
     UUID id,
-    String status,
     String visibility,
     String personaId,
     String intensity,
     @Schema(nullable = true) String text,
-    @Schema(nullable = true) String audioUrl,
-    @Schema(nullable = true) String videoUrl,
-    @Schema(nullable = true) Integer pollAfterMs,
     Instant createdAt
   ) {}
 
@@ -92,9 +84,6 @@ public final class Views {
     @Schema(nullable = true) Instant resumeAllowedAt
   ) {}
 
-  @Schema(requiredProperties = { "available", "reason" })
-  public record Availability(boolean available, String reason) {}
-
   @Schema(requiredProperties = { "id", "name", "creditText" })
   public record Voice(String id, String name, String creditText) {}
 
@@ -108,29 +97,10 @@ public final class Views {
 
   @Schema(
     requiredProperties = {
-      "timezone",
-      "monthlyLimitMicroUsd",
-      "dailyLimitMicroUsd",
-      "dailyCommittedMicroUsd",
-      "monthlyCommittedMicroUsd",
-    }
-  )
-  public record Budget(
-    String timezone,
-    long monthlyLimitMicroUsd,
-    @Schema(nullable = true) Long dailyLimitMicroUsd,
-    long dailyCommittedMicroUsd,
-    long monthlyCommittedMicroUsd
-  ) {}
-
-  @Schema(
-    requiredProperties = {
       "roastIntensity",
       "paused",
       "settingsRevision",
       "safety",
-      "videoAvailability",
-      "budget",
       "persona",
     }
   )
@@ -139,17 +109,14 @@ public final class Views {
     boolean paused,
     long settingsRevision,
     Safety safety,
-    Availability videoAvailability,
-    Budget budget,
     Persona persona
   ) {}
 
-  public record GoalResult(Goal goal, Roast roast, String videoDecision) {}
+  public record GoalResult(Goal goal, Roast roast) {}
 
   public record ProgressResult(
     @Schema(nullable = true) Progress progressLog,
-    Roast roast,
-    String videoDecision
+    Roast roast
   ) {}
 
   @Schema(requiredProperties = { "type", "at", "data" })

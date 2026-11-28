@@ -1,4 +1,10 @@
-import CoreApp from "@/components/CoreApp";
+import AppShell from "@/components/AppShell";
+import GoalList from "@/components/GoalList";
+
 export default function Home() {
-  return <CoreApp />;
+  return (
+    <AppShell>
+      <GoalList />
+    </AppShell>
+  );
 }

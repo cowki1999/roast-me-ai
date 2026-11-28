@@ -45,14 +45,4 @@ public final class TemplateRoaster {
     int variant = (base + "0").equals(previous) ? 1 : 0;
     return new Reply(prefix + endings[variant], base + variant);
   }
-
-  // Local conservative baseline; not a claim of complete risk detection.
-  public boolean seriousRisk(String body) {
-    return (
-      body != null &&
-      body.matches(
-        "(?s).*(死にたい|自殺したい|自分を殺したい|自傷したい|命を絶ちたい).*"
-      )
-    );
-  }
 }

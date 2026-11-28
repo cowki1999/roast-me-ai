@@ -340,20 +340,6 @@ textarea {
   background: #e7ebdf;
   border-color: #82906f;
 }
-.video-off {
-  padding: 14px;
-  background: #f1f1eb;
-  border-radius: 5px;
-  margin: 20px 0;
-}
-.video-off label {
-  margin-bottom: 6px;
-  color: var(--muted);
-  font-weight: 400;
-}
-.video-off small {
-  font-size: 10px;
-}
 .rival {
   display: flex;
   align-items: center;
@@ -551,11 +537,6 @@ textarea {
   width: min(100%, 340px);
   margin: 10px 0;
 }
-.media-stage video {
-  width: min(100%, 560px);
-  border-radius: 5px;
-  margin: 10px 0;
-}
 .media-stage label {
   margin: 10px 0 0;
   font-size: 10px;
@@ -564,15 +545,6 @@ textarea {
 .history .media-stage .quote {
   font-size: 13px;
   font-weight: 400;
-}
-.budget-grid {
-  display: flex;
-  gap: 35px;
-  flex-wrap: wrap;
-}
-.budget-grid p {
-  font-size: 22px;
-  font-weight: 700;
 }
 h1 {
   overflow-wrap: anywhere;

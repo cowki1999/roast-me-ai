@@ -17,10 +17,23 @@ class ArchitectureTest {
       .resideInAnyPackage(
         "org.springframework..",
         "jp.roastme.api..",
-        "jp.roastme.application..",
-        "jp.roastme.media..",
-        "jp.roastme.budget.."
+        "jp.roastme.shared..",
+        "jp.roastme.goal..",
+        "jp.roastme.progress..",
+        "jp.roastme.roast..",
+        "jp.roastme.safety..",
+        "jp.roastme.settings..",
+        "jp.roastme.timeline.."
       )
+      .check(new ClassFileImporter().importPackages("jp.roastme"));
+  }
+
+  @Test
+  void featurePackagesHaveNoCycles() {
+    com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices()
+      .matching("jp.roastme.(*)..")
+      .should()
+      .beFreeOfCycles()
       .check(new ClassFileImporter().importPackages("jp.roastme"));
   }
 }

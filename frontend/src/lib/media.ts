@@ -1,26 +1,7 @@
-export type PollState = {
-  status?: string;
-  visibility?: string;
-  pollAfterMs?: number | null;
-};
-export function pollInterval(
-  data: PollState | undefined,
-  createdAt: string,
-  now: number,
-): number | false {
-  if (
-    !data ||
-    data.visibility === "SUPPRESSED" ||
-    !data.pollAfterMs ||
-    now - Date.parse(createdAt) >= 180000
-  )
-    return false;
-  return data.pollAfterMs;
-}
+// Stop and release every audio element on the page (pause, safety stop, deletion).
 export function stopAllMedia() {
   if (typeof document === "undefined") return;
-  document.querySelectorAll("audio, video").forEach((element) => {
-    const media = element as HTMLMediaElement;
+  document.querySelectorAll("audio").forEach((media) => {
     media.pause();
     media.removeAttribute("src");
     media.load();

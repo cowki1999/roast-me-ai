@@ -1,4 +1,10 @@
-import CoreApp from "@/components/CoreApp";
+import AppShell from "@/components/AppShell";
+import SettingsPanel from "@/components/SettingsPanel";
+
 export default function Settings() {
-  return <CoreApp initialSettings />;
+  return (
+    <AppShell>
+      <SettingsPanel />
+    </AppShell>
+  );
 }

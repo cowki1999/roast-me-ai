@@ -1,5 +1,6 @@
 package jp.roastme.api;
 
+import jp.roastme.shared.ApiException;
 import org.springframework.http.*;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;

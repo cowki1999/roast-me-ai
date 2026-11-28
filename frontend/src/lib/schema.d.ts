@@ -11,7 +11,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["goals"];
+        get: operations["list"];
         put?: never;
         post: operations["create"];
         delete?: never;
@@ -27,7 +27,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["goal"];
+        get: operations["get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -77,14 +77,14 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["progress"];
+        post: operations["report"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/goals/{id}/progress/{progress}": {
+    "/api/v1/goals/{id}/progress/{progressId}": {
         parameters: {
             query?: never;
             header?: never;
@@ -140,7 +140,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["settings"];
+        put: operations["update"];
         post?: never;
         delete?: never;
         options?: never;
@@ -180,41 +180,10 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/roasts/{id}/media/{kind}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["media"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        Availability: {
-            available: boolean;
-            reason: string;
-        };
-        Budget: {
-            /** Format: int64 */
-            dailyCommittedMicroUsd: number;
-            /** Format: int64 */
-            dailyLimitMicroUsd: number | null;
-            /** Format: int64 */
-            monthlyCommittedMicroUsd: number;
-            /** Format: int64 */
-            monthlyLimitMicroUsd: number;
-            timezone: string;
-        };
         Goal: {
             /** Format: date-time */
             abandonedAt: string | null;
@@ -237,7 +206,6 @@ export interface components {
             /** Format: date */
             deadline?: string;
             description?: string;
-            requestVideo?: boolean;
             successCriteria?: string;
             title?: string;
         };
@@ -248,17 +216,14 @@ export interface components {
         GoalResult: {
             goal?: components["schemas"]["Goal"];
             roast?: components["schemas"]["Roast"];
-            videoDecision?: string;
         };
         Me: {
-            budget: components["schemas"]["Budget"];
             paused: boolean;
             persona: components["schemas"]["Persona"];
             roastIntensity: string;
             safety: components["schemas"]["Safety"];
             /** Format: int64 */
             settingsRevision: number;
-            videoAvailability: components["schemas"]["Availability"];
         };
         Persona: {
             description: string;
@@ -279,26 +244,19 @@ export interface components {
         ProgressInput: {
             body?: string;
             progressCategory?: string;
-            requestVideo?: boolean;
         };
         ProgressResult: {
             progressLog?: components["schemas"]["Progress"];
             roast?: components["schemas"]["Roast"];
-            videoDecision?: string;
         };
         Roast: {
-            audioUrl: string | null;
             /** Format: date-time */
             createdAt: string;
             /** Format: uuid */
             id: string;
             intensity: string;
             personaId: string;
-            /** Format: int32 */
-            pollAfterMs: number | null;
-            status: string;
             text: string | null;
-            videoUrl: string | null;
             visibility: string;
         };
         Safety: {
@@ -335,7 +293,7 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    goals: {
+    list: {
         parameters: {
             query?: {
                 status?: string;
@@ -383,18 +341,9 @@ export interface operations {
                     "*/*": components["schemas"]["GoalResult"];
                 };
             };
-            /** @description Accepted */
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["GoalResult"];
-                };
-            };
         };
     };
-    goal: {
+    get: {
         parameters: {
             query?: never;
             header?: never;
@@ -464,7 +413,7 @@ export interface operations {
             };
         };
     };
-    progress: {
+    report: {
         parameters: {
             query?: never;
             header?: {
@@ -490,15 +439,6 @@ export interface operations {
                     "*/*": components["schemas"]["ProgressResult"];
                 };
             };
-            /** @description Accepted */
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ProgressResult"];
-                };
-            };
         };
     };
     delete: {
@@ -507,7 +447,7 @@ export interface operations {
             header?: never;
             path: {
                 id: string;
-                progress: string;
+                progressId: string;
             };
             cookie?: never;
         };
@@ -569,7 +509,7 @@ export interface operations {
             };
         };
     };
-    settings: {
+    update: {
         parameters: {
             query?: never;
             header?: never;
@@ -631,29 +571,6 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["Roast"];
-                };
-            };
-        };
-    };
-    media: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-                kind: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": string;
                 };
             };
         };

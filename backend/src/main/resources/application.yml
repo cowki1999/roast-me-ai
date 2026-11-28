@@ -19,6 +19,3 @@ management:
 app:
   backend-user: ${BACKEND_USER}
   backend-password: ${BACKEND_PASSWORD}
-  stub-video: ${STUB_VIDEO_ENABLED:false}
-  daily-limit-micro-usd: ${DAILY_LIMIT_MICRO_USD:0}
-  video-timeout-seconds: ${STUB_VIDEO_TIMEOUT_SECONDS:600}

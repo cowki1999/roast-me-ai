@@ -30,6 +30,27 @@ test("avatar loads, speaks, stops and restarts without generating anything", asy
       timeout: 8000,
     })
     .toBeGreaterThan(0.05);
+  // Observe the whole utterance at animation cadence, including its loudest part.
+  const peak = await stage.evaluate(async (element) => {
+    let peak = 0;
+    const start = performance.now();
+    while (performance.now() - start < 10000) {
+      peak = Math.max(peak, Number((element as HTMLElement).dataset.mouth));
+      await new Promise<void>((resolve) =>
+        requestAnimationFrame(() => resolve()),
+      );
+    }
+    return peak;
+  });
+  expect(peak).toBeGreaterThan(0.05);
+  expect(peak).toBeLessThanOrEqual(0.22);
+  await page.getByRole("button", { name: "↻ 最初から再生" }).click();
+  await expect
+    .poll(async () => Number(await stage.getAttribute("data-mouth")), {
+      intervals: [50],
+      timeout: 8000,
+    })
+    .toBeGreaterThan(0.05);
   await page.screenshot({
     path: "../artifacts/avatar-preview-speaking.png",
     fullPage: true,

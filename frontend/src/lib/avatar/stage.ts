@@ -193,9 +193,24 @@ export async function createStage(
         let energy = 0;
         for (const sample of samples) energy += sample * sample;
         const rms = Math.sqrt(energy / samples.length);
-        desired = rms < 0.012 ? 0 : Math.min(0.72, (rms - 0.012) * 7);
+        desired = Math.min(
+          profile.mouthMotion.maxOpen,
+          Math.max(0, rms - profile.mouthMotion.noiseFloor) *
+            profile.mouthMotion.gain,
+        );
       }
-      mouth = desired === 0 ? 0 : THREE.MathUtils.damp(mouth, desired, 24, dt);
+      // Ease through short gaps between syllables instead of snapping the jaw shut.
+      mouth = source
+        ? THREE.MathUtils.damp(
+            mouth,
+            desired,
+            desired > mouth
+              ? profile.mouthMotion.attack
+              : profile.mouthMotion.release,
+            dt,
+          )
+        : 0;
+      if (mouth < 0.001) mouth = 0;
       morph(profile.mouth, mouth);
       host.dataset.mouth = mouth.toFixed(3);
       const blinkTime = t % 4.3;

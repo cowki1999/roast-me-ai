@@ -19,3 +19,12 @@ management:
 app:
   backend-user: ${BACKEND_USER}
   backend-password: ${BACKEND_PASSWORD}
+  llm:
+    # none: templates only. stub: local deterministic replies, no external calls.
+    provider: ${LLM_PROVIDER:none}
+    monthly-limit-micro-usd: ${LLM_MONTHLY_LIMIT_MICRO_USD:20000000}
+    # Claude Haiku 5.5 list price ($0.10 / $0.50 per million tokens); confirm before connecting.
+    input-micro-usd-per-mtok: ${LLM_INPUT_MICRO_USD_PER_MTOK:100000}
+    output-micro-usd-per-mtok: ${LLM_OUTPUT_MICRO_USD_PER_MTOK:500000}
+    # Booked when a call may have been billed but its usage is unknown.
+    unknown-call-micro-usd: ${LLM_UNKNOWN_CALL_MICRO_USD:2000}

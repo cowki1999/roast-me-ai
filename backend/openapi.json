@@ -1,6 +1,27 @@
 {
   "components": {
     "schemas": {
+      "Generation": {
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "monthlyLimitMicroUsd": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "monthlySpentMicroUsd": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "enabled",
+          "monthlyLimitMicroUsd",
+          "monthlySpentMicroUsd"
+        ],
+        "type": "object"
+      },
       "Goal": {
         "properties": {
           "abandonedAt": {
@@ -117,6 +138,9 @@
       },
       "Me": {
         "properties": {
+          "generation": {
+            "$ref": "#/components/schemas/Generation"
+          },
           "paused": {
             "type": "boolean"
           },
@@ -135,6 +159,7 @@
           }
         },
         "required": [
+          "generation",
           "paused",
           "persona",
           "roastIntensity",
@@ -225,6 +250,20 @@
             "format": "date-time",
             "type": "string"
           },
+          "emotion": {
+            "enum": [
+              "smug",
+              "amused",
+              "unimpressed",
+              "impressed",
+              "defeated",
+              "calm"
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "id": {
             "format": "uuid",
             "type": "string"
@@ -247,6 +286,7 @@
         },
         "required": [
           "createdAt",
+          "emotion",
           "id",
           "intensity",
           "personaId",

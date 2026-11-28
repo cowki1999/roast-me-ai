@@ -184,6 +184,13 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        Generation: {
+            enabled: boolean;
+            /** Format: int64 */
+            monthlyLimitMicroUsd: number;
+            /** Format: int64 */
+            monthlySpentMicroUsd: number;
+        };
         Goal: {
             /** Format: date-time */
             abandonedAt: string | null;
@@ -218,6 +225,7 @@ export interface components {
             roast?: components["schemas"]["Roast"];
         };
         Me: {
+            generation: components["schemas"]["Generation"];
             paused: boolean;
             persona: components["schemas"]["Persona"];
             roastIntensity: string;
@@ -252,6 +260,8 @@ export interface components {
         Roast: {
             /** Format: date-time */
             createdAt: string;
+            /** @enum {string|null} */
+            emotion: "smug" | "amused" | "unimpressed" | "impressed" | "defeated" | "calm" | null;
             /** Format: uuid */
             id: string;
             intensity: string;

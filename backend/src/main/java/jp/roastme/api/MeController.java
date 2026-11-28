@@ -26,7 +26,12 @@ public class MeController {
   )
   @GetMapping("/me")
   Object me() {
-    return settings.me();
+    return withGeneration(settings.me());
+  }
+
+  private Object withGeneration(java.util.Map<String, Object> me) {
+    me.put("generation", roasts.generation());
+    return me;
   }
 
   @GetMapping("/personas")
@@ -40,7 +45,7 @@ public class MeController {
   )
   @PutMapping("/me/settings")
   Object update(@RequestBody SettingsService.SettingsInput in) {
-    return settings.update(in);
+    return withGeneration(settings.update(in));
   }
 
   @ApiResponse(

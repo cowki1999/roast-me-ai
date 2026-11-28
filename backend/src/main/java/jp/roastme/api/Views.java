@@ -40,6 +40,7 @@ public final class Views {
       "personaId",
       "intensity",
       "text",
+      "emotion",
       "createdAt",
     }
   )
@@ -49,6 +50,13 @@ public final class Views {
     String personaId,
     String intensity,
     @Schema(nullable = true) String text,
+    @Schema(
+      nullable = true,
+      allowableValues = {
+        "smug", "amused", "unimpressed", "impressed", "defeated", "calm",
+      }
+    )
+    String emotion,
     Instant createdAt
   ) {}
 
@@ -102,6 +110,7 @@ public final class Views {
       "settingsRevision",
       "safety",
       "persona",
+      "generation",
     }
   )
   public record Me(
@@ -109,7 +118,19 @@ public final class Views {
     boolean paused,
     long settingsRevision,
     Safety safety,
-    Persona persona
+    Persona persona,
+    Generation generation
+  ) {}
+
+  @Schema(
+    requiredProperties = {
+      "enabled", "monthlySpentMicroUsd", "monthlyLimitMicroUsd",
+    }
+  )
+  public record Generation(
+    boolean enabled,
+    long monthlySpentMicroUsd,
+    long monthlyLimitMicroUsd
   ) {}
 
   public record GoalResult(Goal goal, Roast roast) {}

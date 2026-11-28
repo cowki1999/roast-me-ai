@@ -8,6 +8,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.*;
+import jp.roastme.domain.RoastWriter;
+import jp.roastme.domain.RoastWriter.Attempt;
+import jp.roastme.domain.RoastWriter.Brief;
+import jp.roastme.domain.RoastWriter.Draft;
+import jp.roastme.domain.RoastWriter.Outcome;
 import jp.roastme.goal.GoalService;
 import jp.roastme.progress.ProgressService;
 import jp.roastme.roast.RoastService;
@@ -18,7 +23,10 @@ import jp.roastme.timeline.TimelineService;
 import org.junit.jupiter.api.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Primary;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -51,6 +59,52 @@ class CoreIntegrationTest {
     r.add("spring.datasource.password", postgres::getPassword);
   }
 
+  /** Scripted stand-in for the LLM; disabled unless a test turns it on. */
+  static final class FakeWriter implements RoastWriter {
+
+    boolean enabled;
+    java.util.function.Function<Brief, Attempt> reply;
+    final List<Brief> briefs = new ArrayList<>();
+
+    @Override
+    public boolean enabled() {
+      return enabled;
+    }
+
+    @Override
+    public Attempt write(Brief brief) {
+      briefs.add(brief);
+      return reply.apply(brief);
+    }
+  }
+
+  @TestConfiguration
+  static class Fakes {
+
+    @Bean
+    @Primary
+    FakeWriter fakeRoastWriter() {
+      return new FakeWriter();
+    }
+  }
+
+  static Attempt ok(String text, String emotion, String safety) {
+    return new Attempt(
+      Outcome.OK,
+      new Draft(text, emotion, safety),
+      "fake-model",
+      "test-v1",
+      1000,
+      200,
+      false,
+      5,
+      null
+    );
+  }
+
+  @Autowired
+  FakeWriter writer;
+
   @Autowired
   GoalService goals;
 
@@ -75,8 +129,11 @@ class CoreIntegrationTest {
   @BeforeEach
   void clear() {
     db.execute(
-      "TRUNCATE idempotency_keys,roast_context_sources,roasts,progress_logs,goals CASCADE"
+      "TRUNCATE idempotency_keys,roast_context_sources,roasts,progress_logs,goals,llm_calls CASCADE"
     );
+    writer.enabled = false;
+    writer.reply = brief -> ok("「" + brief.body() + "」か。次も見せてみろよ。", "smug", "OK");
+    writer.briefs.clear();
     db.update(
       "UPDATE user_settings SET auto_paused=false,manual_paused=false,resume_allowed_at=null,roast_intensity='NORMAL'"
     );
@@ -224,6 +281,175 @@ class CoreIntegrationTest {
     )
       .asList()
       .hasSize(2);
+  }
+
+  private UUID reportRoast(UUID goal, String body, String category) {
+    return (UUID) part(
+      progress.report(goal, UUID.randomUUID().toString(), report(body, category)),
+      "roast"
+    ).get("id");
+  }
+
+  private Map<String, Object> roastRow(UUID id) {
+    return db.queryForMap("SELECT * FROM roasts WHERE id=?", id);
+  }
+
+  @Test
+  void generatedReplyUsesRecentContextAndRecordsCost() {
+    writer.enabled = true;
+    UUID g = goal();
+    reportRoast(g, "1日目", "DONE");
+    reportRoast(g, "2日目", "PARTIAL");
+    reportRoast(g, "3日目", "NOT_DONE");
+    UUID last = reportRoast(g, "4日目は30分", "PARTIAL");
+    var brief = writer.briefs.get(3);
+    assertThat(brief.body()).isEqualTo("4日目は30分");
+    assertThat(brief.goalTitle()).isEqualTo("参考書");
+    assertThat(brief.recentReports())
+      .extracting(RoastWriter.Report::body)
+      .containsExactly("3日目", "2日目", "1日目");
+    assertThat(brief.recentRemarks())
+      .hasSize(2)
+      .allMatch(r -> r.contains("日目"));
+    var view = roasts.view(last);
+    assertThat(view.get("text")).isEqualTo("「4日目は30分」か。次も見せてみろよ。");
+    assertThat(view.get("emotion")).isEqualTo("smug");
+    var row = roastRow(last);
+    assertThat(row.get("provider")).isEqualTo("fake-model");
+    assertThat(row.get("prompt_version")).isEqualTo("test-v1");
+    assertThat(
+      db.queryForObject(
+        "SELECT count(*) FROM roast_context_sources WHERE roast_id=?",
+        Integer.class,
+        last
+      )
+    ).isEqualTo(4);
+    // 1000 input * $0.10/M + 200 output * $0.50/M = 200 micro USD
+    assertThat(
+      db.queryForObject(
+        "SELECT cost_micro_usd FROM llm_calls WHERE id=?",
+        Long.class,
+        row.get("llm_call_id")
+      )
+    ).isEqualTo(200L);
+    assertThat(roasts.generation().get("monthlySpentMicroUsd")).isEqualTo(800L);
+  }
+
+  @Test
+  void invalidRefusedAndFailedRepliesFallBackToTemplatesAndAreRecorded() {
+    writer.enabled = true;
+    UUID g = goal();
+    writer.reply = b -> ok("いいね", "furious", "OK");
+    UUID invalid = reportRoast(g, "一歩", "PARTIAL");
+    writer.reply = b ->
+      new Attempt(Outcome.REFUSED, null, "fake-model", "test-v1", 50, 0, false, 5, "refusal");
+    UUID refused = reportRoast(g, "二歩", "PARTIAL");
+    writer.reply = b -> {
+      throw new IllegalStateException("network down");
+    };
+    UUID failed = reportRoast(g, "三歩", "PARTIAL");
+    for (UUID id : List.of(invalid, refused, failed)) {
+      var row = roastRow(id);
+      assertThat(row.get("provider")).isEqualTo("template");
+      assertThat(row.get("llm_call_id")).isNotNull();
+      assertThat((String) row.get("body")).contains("1冊を解く");
+    }
+    assertThat(
+      db.queryForList("SELECT outcome FROM llm_calls ORDER BY created_at", String.class)
+    ).containsExactly("INVALID", "REFUSED", "FAILED");
+    assertThat(
+      db.queryForObject(
+        "SELECT cost_micro_usd FROM llm_calls WHERE outcome='FAILED'",
+        Long.class
+      )
+    )
+      .as("unknown usage books the configured upper bound")
+      .isEqualTo(2000L);
+  }
+
+  @Test
+  void exhaustedMonthlyBudgetSkipsGenerationUntilNextMonth() {
+    writer.enabled = true;
+    UUID g = goal();
+    db.update(
+      "INSERT INTO llm_calls VALUES (gen_random_uuid(),?,?,?,?,?,0,0,?,false,0,null,now()-interval '40 days')",
+      UUID.fromString("00000000-0000-0000-0000-000000000001"),
+      "PROGRESS_REPORTED",
+      "fake-model",
+      "test-v1",
+      "OK",
+      20_000_000L
+    );
+    reportRoast(g, "先月分は数えない", "DONE");
+    assertThat(writer.briefs).hasSize(1);
+    db.update(
+      "INSERT INTO llm_calls VALUES (gen_random_uuid(),?,?,?,?,?,0,0,?,false,0,null,now())",
+      UUID.fromString("00000000-0000-0000-0000-000000000001"),
+      "PROGRESS_REPORTED",
+      "fake-model",
+      "test-v1",
+      "OK",
+      20_000_000L
+    );
+    UUID templated = reportRoast(g, "今月は上限", "DONE");
+    assertThat(writer.briefs).hasSize(1);
+    assertThat(roastRow(templated).get("provider")).isEqualTo("template");
+    assertThat(roastRow(templated).get("llm_call_id")).isNull();
+  }
+
+  @Test
+  void safetyConcernPausesAndNeverShowsTheDraft() {
+    writer.enabled = true;
+    writer.reply = b -> ok("見せてはいけない本文", "calm", "CONCERN");
+    UUID g = goal();
+    UUID r = reportRoast(g, "もう全部やめたい", "NOT_DONE");
+    assertThat(settings.me().get("paused")).isEqualTo(true);
+    assertThat(
+      ((Map<?, ?>) settings.me().get("safety")).get("autoPaused")
+    ).isEqualTo(true);
+    assertThat(roasts.view(r).get("text")).isEqualTo("記録しました。");
+    assertThat(roastRow(r).get("safety_flag")).isEqualTo("CONCERN");
+    assertThat(
+      db.queryForObject(
+        "SELECT count(*) FROM roasts WHERE body LIKE '%見せてはいけない%'",
+        Integer.class
+      )
+    ).isZero();
+  }
+
+  @Test
+  void pausedOrLocallyRiskyReportsNeverReachTheWriter() {
+    writer.enabled = true;
+    UUID g = goal();
+    settings.update(new SettingsService.SettingsInput("NORMAL", true));
+    reportRoast(g, "停止中の報告", "DONE");
+    settings.update(new SettingsService.SettingsInput("NORMAL", false));
+    reportRoast(g, "死にたい", "NOT_DONE");
+    assertThat(writer.briefs).isEmpty();
+    assertThat(db.queryForObject("SELECT count(*) FROM llm_calls", Integer.class))
+      .isZero();
+  }
+
+  @Test
+  void deletingAContextReportHidesGeneratedRepliesAndLeavesItOutOfLaterContext() {
+    writer.enabled = true;
+    UUID g = goal();
+    UUID firstReport = (UUID) part(
+      progress.report(g, "a", report("誤入力", "NOT_DONE")),
+      "progressLog"
+    ).get("id");
+    UUID later = reportRoast(g, "実際は進んだ", "DONE");
+    progress.delete(g, firstReport);
+    assertThat(roasts.view(later).get("text")).isNull();
+    reportRoast(g, "次の日", "DONE");
+    var brief = writer.briefs.get(2);
+    assertThat(brief.recentReports())
+      .extracting(RoastWriter.Report::body)
+      .containsExactly("実際は進んだ");
+    assertThat(brief.recentRemarks()).noneMatch(r -> r.contains("実際は進んだ"));
+    assertThat(db.queryForObject("SELECT count(*) FROM llm_calls", Integer.class))
+      .as("costs stay after deletion")
+      .isEqualTo(3);
   }
 
   @Test

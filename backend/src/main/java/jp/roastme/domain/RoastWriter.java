@@ -18,6 +18,7 @@ public interface RoastWriter {
 
   /** Everything the rival may know when replying. */
   record Brief(
+    String rivalName,
     String intensity,
     String goalTitle,
     String successCriteria,

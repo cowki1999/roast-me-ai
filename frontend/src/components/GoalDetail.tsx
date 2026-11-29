@@ -74,7 +74,9 @@ export default function GoalDetail({ goalId }: { goalId: string }) {
           R<span>↗</span>
         </div>
         <div>
-          <p className="eyebrow">YOUR RIVAL</p>
+          <p className="eyebrow">
+            YOUR RIVAL{me?.persona.name ? ` / ${me.persona.name}` : ""}
+          </p>
           {shown ? (
             <RoastText initial={shown} />
           ) : (
@@ -86,7 +88,11 @@ export default function GoalDetail({ goalId }: { goalId: string }) {
                   : "次の一歩、見せてよ。"}
             </p>
           )}
-          <small>キャラクターと音声は準備中。今はテキストで応答します。</small>
+          <small>
+            {me?.generation.enabled
+              ? "声とアバターは準備中。今はテキストで返します。"
+              : "AIは未接続です。定型文で返します。"}
+          </small>
         </div>
       </section>
       {g.status === "ACTIVE" ? (

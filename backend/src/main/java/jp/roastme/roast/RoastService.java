@@ -120,6 +120,7 @@ public class RoastService {
       CONTEXT_REMARKS
     );
     var brief = new RoastWriter.Brief(
+      settings.rivalName(),
       intensity,
       (String) goal.get("title"),
       (String) goal.get("success_criteria"),

@@ -13,7 +13,7 @@ import org.springframework.stereotype.Component;
 public class PromptLibrary {
 
   /** Bump when any prompt file changes; stored with every generated roast. */
-  public static final String VERSION = "rival-v1";
+  public static final String VERSION = "rival-v2";
 
   private static final Map<String, String> CATEGORY = Map.of(
     "DONE",
@@ -48,8 +48,12 @@ public class PromptLibrary {
     }
   }
 
-  public String system(String level) {
-    return system + "\n\n" + intensity.getOrDefault(level, intensity.get("NORMAL"));
+  public String system(String rivalName, String level) {
+    return (
+      system.replace("{name}", quote(rivalName)) +
+      "\n\n" +
+      intensity.getOrDefault(level, intensity.get("NORMAL"))
+    );
   }
 
   /** User-written text is data: keep it from closing the data block. */

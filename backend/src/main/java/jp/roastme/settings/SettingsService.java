@@ -74,22 +74,47 @@ public class SettingsService {
         s.get("resume_allowed_at")
       ),
       "persona",
-      personas().get(0)
+      personas()
+        .stream()
+        .filter(p -> "rival".equals(p.get("id")))
+        .findFirst()
+        .orElseThrow()
     );
   }
 
   public List<Map<String, Object>> personas() {
-    return List.of(
-      m(
-        "id",
-        "rival",
-        "name",
-        "ライバル",
-        "description",
-        "同じ目線から、宣言と行動の差を突く。",
-        "voice",
-        m("id", "pending", "name", "音声は準備中", "creditText", "")
+    return db
+      .queryForList(
+        "SELECT p.id,p.name,p.description,v.id AS voice_id,v.name AS voice_name,v.credit_text FROM personas p JOIN voices v ON v.id=p.default_voice_id ORDER BY p.id"
       )
+      .stream()
+      .map(r ->
+        m(
+          "id",
+          r.get("id"),
+          "name",
+          r.get("name"),
+          "description",
+          r.get("description"),
+          "voice",
+          m(
+            "id",
+            r.get("voice_id"),
+            "name",
+            r.get("voice_name"),
+            "creditText",
+            r.get("credit_text")
+          )
+        )
+      )
+      .toList();
+  }
+
+  /** The rival's display name, also given to the generator. */
+  public String rivalName() {
+    return db.queryForObject(
+      "SELECT name FROM personas WHERE id='rival'",
+      String.class
     );
   }
 

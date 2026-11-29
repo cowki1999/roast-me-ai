@@ -303,6 +303,8 @@ class CoreIntegrationTest {
     reportRoast(g, "3日目", "NOT_DONE");
     UUID last = reportRoast(g, "4日目は30分", "PARTIAL");
     var brief = writer.briefs.get(3);
+    assertThat(brief.rivalName()).isEqualTo("啓太");
+    assertThat(((Map<?, ?>) settings.me().get("persona")).get("name")).isEqualTo("啓太");
     assertThat(brief.body()).isEqualTo("4日目は30分");
     assertThat(brief.goalTitle()).isEqualTo("参考書");
     assertThat(brief.recentReports())
@@ -352,7 +354,7 @@ class CoreIntegrationTest {
       var row = roastRow(id);
       assertThat(row.get("provider")).isEqualTo("template");
       assertThat(row.get("llm_call_id")).isNotNull();
-      assertThat((String) row.get("body")).contains("1冊を解く");
+      assertThat((String) row.get("template_id")).startsWith("PARTIAL:");
     }
     assertThat(
       db.queryForList("SELECT outcome FROM llm_calls ORDER BY created_at", String.class)

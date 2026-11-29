@@ -138,6 +138,17 @@ public final class Views {
     long endMs
   ) {}
 
+  @Schema(
+    requiredProperties = { "text", "audioUrl", "durationMs", "mouth", "creditText" }
+  )
+  public record SampleSpeech(
+    String text,
+    String audioUrl,
+    long durationMs,
+    List<MouthCue> mouth,
+    @Schema(nullable = true) String creditText
+  ) {}
+
   @Schema(requiredProperties = { "audioUrl", "durationMs", "mouth", "creditText" })
   public record Speech(
     String audioUrl,

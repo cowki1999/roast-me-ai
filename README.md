@@ -75,6 +75,4 @@ frontend/node_modules/.bin/openapi-typescript backend/openapi.json -o frontend/s
 
 ## アバターの確認
 
-フロントエンド起動後、[http://localhost:3000/avatar-preview](http://localhost:3000/avatar-preview)を開いてください。既存のBasic認証でログインし、「再生する」「停止」「最初から再生」で約10秒の固定音声と口パクを確認できます。このページの試作にはバックエンドやDBの起動は不要です。
-
-モデルの初回取得は約37MBです。音声クレジットとモデルの出典をページに表示しています。このページは旧試作で、VRM方式に置き換える予定です（[04](docs/04-avatar.md)）。アバター素材は`assets/avatar-prototype/`に置き、認証付きルートで配信します。
+VRoid Studioで書き出した啓太のVRMを `assets/avatar/keita.vrm` に置き（Git対象外）、フロントエンド起動後に [http://localhost:3000/avatar-preview](http://localhost:3000/avatar-preview) を開きます。「▶ 声で話す」はバックエンドとVOICEVOX（`VOICE_PROVIDER=voicevox`）が必要です。「口の形だけ試す」と表情の切り替えはモデルだけで動きます。詳しくは [04](docs/04-avatar.md)。

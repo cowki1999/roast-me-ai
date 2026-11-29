@@ -524,6 +524,15 @@ class CoreIntegrationTest {
   }
 
   @Test
+  void previewSampleIsSynthesizedOncePerVoice() {
+    voiceEngine.enabled = true;
+    var first = voice.sample();
+    assertThat(voice.sample()).isSameAs(first);
+    assertThat(first.mouth()).isNotEmpty();
+    assertThat(voiceEngine.calls).isEqualTo(1);
+  }
+
+  @Test
   void hiddenRoastsHaveNoVoice() {
     voiceEngine.enabled = true;
     UUID g = goal();

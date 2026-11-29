@@ -351,6 +351,40 @@
         ],
         "type": "object"
       },
+      "SampleSpeech": {
+        "properties": {
+          "audioUrl": {
+            "type": "string"
+          },
+          "creditText": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "durationMs": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "mouth": {
+            "items": {
+              "$ref": "#/components/schemas/MouthCue"
+            },
+            "type": "array"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "audioUrl",
+          "creditText",
+          "durationMs",
+          "mouth",
+          "text"
+        ],
+        "type": "object"
+      },
       "SettingsInput": {
         "properties": {
           "paused": {
@@ -924,7 +958,7 @@
     },
     "/api/v1/roasts/{id}/audio": {
       "get": {
-        "operationId": "audio",
+        "operationId": "audio_1",
         "parameters": [
           {
             "in": "path",
@@ -956,7 +990,7 @@
     },
     "/api/v1/roasts/{id}/speech": {
       "get": {
-        "operationId": "speech",
+        "operationId": "speech_1",
         "parameters": [
           {
             "in": "path",
@@ -982,6 +1016,47 @@
         },
         "tags": [
           "voice-controller"
+        ]
+      }
+    },
+    "/api/v1/voice/sample": {
+      "get": {
+        "operationId": "speech",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SampleSpeech"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "voice-sample-controller"
+        ]
+      }
+    },
+    "/api/v1/voice/sample/audio": {
+      "get": {
+        "operationId": "audio",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "voice-sample-controller"
         ]
       }
     }

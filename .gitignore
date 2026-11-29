@@ -14,3 +14,6 @@ artifacts/
 
 # Synthesized audio (local)
 data/
+
+# The rival's VRM (decide later whether to commit it)
+assets/avatar/*.vrm

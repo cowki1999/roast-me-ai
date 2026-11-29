@@ -1,104 +1,67 @@
 import { test, expect } from "@playwright/test";
 import fs from "node:fs";
-test("avatar loads, speaks, stops and restarts without generating anything", async ({
-  page,
-}) => {
-  test.setTimeout(90000);
-  const errors: string[] = [],
-    posts: string[] = [];
-  page.on("pageerror", (e) => errors.push(e.message));
-  page.on("request", (r) => {
-    if (r.method() === "POST") posts.push(r.url());
-  });
+import path from "node:path";
+
+const modelFile = path.resolve(
+  "..",
+  process.env.AVATAR_MODEL_PATH ?? "assets/avatar/keita.vrm",
+);
+
+test("without a model the page says where to put it", async ({ page }) => {
+  await page.route("**/api/avatar/model", (route) =>
+    route.fulfill({ status: 404, body: "none" }),
+  );
   await page.goto("/avatar-preview");
-  await expect(page.getByRole("status")).toHaveText("再生できます", {
-    timeout: 60000,
-  });
-  const stage = page.getByTestId("avatar-stage");
-  await expect(stage.locator("canvas")).toBeVisible();
-  await expect(stage).toHaveAttribute("data-mouth", "0.000");
-  fs.mkdirSync("../artifacts", { recursive: true });
-  await page.screenshot({
-    path: "../artifacts/avatar-preview-idle.png",
-    fullPage: true,
-  });
-  await page.getByRole("button", { name: "▶ 再生する" }).click();
-  await expect(page.getByRole("status")).toHaveText("ライバルが話しています");
-  await expect
-    .poll(async () => Number(await stage.getAttribute("data-mouth")), {
-      intervals: [50],
-      timeout: 8000,
-    })
-    .toBeGreaterThan(0.05);
-  // Observe the whole utterance at animation cadence, including its loudest part.
-  const peak = await stage.evaluate(async (element) => {
-    let peak = 0;
-    const start = performance.now();
-    while (performance.now() - start < 10000) {
-      peak = Math.max(peak, Number((element as HTMLElement).dataset.mouth));
-      await new Promise<void>((resolve) =>
-        requestAnimationFrame(() => resolve()),
-      );
-    }
-    return peak;
-  });
-  expect(peak).toBeGreaterThan(0.05);
-  expect(peak).toBeLessThanOrEqual(0.22);
-  await page.getByRole("button", { name: "↻ 最初から再生" }).click();
-  await expect
-    .poll(async () => Number(await stage.getAttribute("data-mouth")), {
-      intervals: [50],
-      timeout: 8000,
-    })
-    .toBeGreaterThan(0.05);
-  await page.screenshot({
-    path: "../artifacts/avatar-preview-speaking.png",
-    fullPage: true,
-  });
-  await page.getByRole("button", { name: "停止", exact: true }).click();
-  await expect(page.getByRole("status")).toHaveText("停止しました");
-  await expect
-    .poll(async () => Number(await stage.getAttribute("data-mouth")))
-    .toBe(0);
-  await page.getByRole("button", { name: "↻ 最初から再生" }).click();
-  await expect(page.getByRole("status")).toHaveText("ライバルが話しています");
-  await page.getByRole("button", { name: "↻ 最初から再生" }).click();
-  await expect(page.getByRole("status")).toHaveText("再生が終わりました", {
-    timeout: 20000,
-  });
-  await expect
-    .poll(async () => Number(await stage.getAttribute("data-mouth")))
-    .toBe(0);
-  expect(errors).toEqual([]);
-  expect(posts).toEqual([]);
+  await expect(page.getByText("VRMモデルがまだありません")).toBeVisible();
+  await expect(page.getByText("assets/avatar/keita.vrm に置いて")).toBeVisible();
+  await expect(page.getByRole("button", { name: "▶ 声で話す" })).toBeDisabled();
 });
-test("asset failures are explained and playback is disabled", async ({
+
+test("a broken model is explained and playback is disabled", async ({
   page,
 }) => {
-  await page.route("**/api/avatar-preview/model", (route) =>
-    route.fulfill({ status: 503 }),
+  await page.route("**/api/avatar/model", (route) =>
+    route.fulfill({ status: 200, body: "not a vrm" }),
   );
   await page.goto("/avatar-preview");
   await expect(
-    page
-      .getByRole("alert")
-      .filter({ hasText: "アバターを読み込めませんでした" }),
-  ).toContainText("アバターを読み込めませんでした");
-  await expect(page.getByRole("button", { name: "▶ 再生する" })).toBeDisabled();
+    page.getByRole("alert").filter({ hasText: "モデルを表示できませんでした" }),
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "▶ 声で話す" })).toBeDisabled();
 });
-test("preview assets require authentication and unknown files are rejected", async ({
-  request,
-}) => {
+
+test("the preview, model and sample voice require authentication", async () => {
   for (const suffix of [
     "/avatar-preview",
-    "/api/avatar-preview/model",
-    "/api/avatar-preview/audio",
-  ]) {
+    "/api/avatar/model",
+    "/api/proxy/voice/sample",
+  ])
     expect((await fetch("http://localhost:3000" + suffix)).status).toBe(401);
-  }
-  expect((await request.get("/api/avatar-preview/secret")).status()).toBe(404);
-  const audio = await request.get("/api/avatar-preview/audio");
-  expect(audio.status()).toBe(200);
-  expect(audio.headers()["cache-control"]).toContain("no-store");
-  expect((await audio.body()).subarray(0, 4).toString()).toBe("RIFF");
+});
+
+test("the rival's VRM moves its mouth and changes expression", async ({
+  page,
+}) => {
+  test.skip(
+    !fs.existsSync(modelFile),
+    `No VRM at ${modelFile}; export one from VRoid Studio to run this check.`,
+  );
+  test.setTimeout(60000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto("/avatar-preview");
+  const stage = page.getByTestId("avatar-stage");
+  await expect(stage).toHaveAttribute("data-ready", "true", { timeout: 30000 });
+  await expect(stage.locator("canvas")).toBeVisible();
+  await page.getByRole("button", { name: "呆れ" }).click();
+  await expect(stage).toHaveAttribute("data-emotion", "unimpressed");
+  await page.getByRole("button", { name: "口の形だけ試す（音なし）" }).click();
+  await expect
+    .poll(async () => Number(await stage.getAttribute("data-mouth")))
+    .toBeGreaterThan(0.1);
+  fs.mkdirSync("../artifacts", { recursive: true });
+  await stage.screenshot({ path: "../artifacts/avatar-vrm.png" });
+  await page.getByRole("button", { name: "停止" }).click();
+  await expect(stage).toHaveAttribute("data-mouth", "0.000");
+  expect(errors).toEqual([]);
 });

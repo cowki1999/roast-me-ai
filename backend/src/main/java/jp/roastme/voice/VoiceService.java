@@ -32,6 +32,12 @@ public class VoiceService {
   private final SpeechSynthesizer synthesizer;
   private final AudioStore store;
   private final JsonMapper json = new JsonMapper();
+  private final java.util.concurrent.ConcurrentHashMap<Integer, Audio> samples =
+    new java.util.concurrent.ConcurrentHashMap<>();
+
+  /** Fixed line for the avatar preview, in Keita's voice. */
+  public static final String SAMPLE_LINE =
+    "10分はやったんだな。で、宣言の30分はどこに行った？ 俺はとっくに先に行ってるけどな。";
 
   public VoiceService(
     JdbcTemplate db,
@@ -67,6 +73,35 @@ public class VoiceService {
       "creditText",
       ready ? voice.get("credit_text") : null
     );
+  }
+
+  /** The preview line, synthesized once per voice and kept in memory. */
+  public Audio sample() {
+    var voice = rivalVoice();
+    if (
+      !synthesizer.enabled() ||
+      voice == null ||
+      voice.get("engine_style_id") == null
+    ) throw new ApiException(
+      503,
+      "VOICE_UNAVAILABLE",
+      "音声エンジンまたは声が設定されていません。"
+    );
+    int style = ((Number) voice.get("engine_style_id")).intValue();
+    var cached = samples.get(style);
+    if (cached != null) return cached;
+    try {
+      var speech = synthesizer.synthesize(SAMPLE_LINE, style);
+      var audio = new Audio(speech.wav(), speech.durationMs(), speech.mouth());
+      samples.put(style, audio);
+      return audio;
+    } catch (SpeechSynthesizer.SpeechException e) {
+      throw new ApiException(
+        503,
+        "VOICE_UNAVAILABLE",
+        "音声を作れませんでした。VOICEVOXが起動しているか確認してください。"
+      );
+    }
   }
 
   private static ApiException notFound() {

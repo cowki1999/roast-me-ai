@@ -187,7 +187,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["audio"];
+        get: operations["audio_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -203,7 +203,39 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        get: operations["speech_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/voice/sample": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
         get: operations["speech"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/voice/sample/audio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["audio"];
         put?: never;
         post?: never;
         delete?: never;
@@ -315,6 +347,14 @@ export interface components {
             manualPaused: boolean;
             /** Format: date-time */
             resumeAllowedAt: string | null;
+        };
+        SampleSpeech: {
+            audioUrl: string;
+            creditText: string | null;
+            /** Format: int64 */
+            durationMs: number;
+            mouth: components["schemas"]["MouthCue"][];
+            text: string;
         };
         SettingsInput: {
             paused?: boolean;
@@ -637,7 +677,7 @@ export interface operations {
             };
         };
     };
-    audio: {
+    audio_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -659,7 +699,7 @@ export interface operations {
             };
         };
     };
-    speech: {
+    speech_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -677,6 +717,46 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["Speech"];
+                };
+            };
+        };
+    };
+    speech: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SampleSpeech"];
+                };
+            };
+        };
+    };
+    audio: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
                 };
             };
         };

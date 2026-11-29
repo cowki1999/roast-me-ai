@@ -33,6 +33,18 @@ bash scripts/frontend-dev.sh
 LLM_PROVIDER=stub bash scripts/backend-dev.sh
 ```
 
+## 声（VOICEVOX）
+
+VOICEVOX.app（インストール済みのもの）に同梱のエンジンを起動してから、バックエンドを `VOICE_PROVIDER=voicevox` で起動します。報告への返答に「▶ 声で聞く」が出ます。合成した音声はリポジトリ直下の `data/audio/` に保存されます（Git対象外）。
+
+```sh
+/Applications/VOICEVOX.app/Contents/Resources/vv-engine/run --host 127.0.0.1 --port 50021
+```
+
+```sh
+VOICE_PROVIDER=voicevox LLM_PROVIDER=stub bash scripts/backend-dev.sh
+```
+
 ## 検証
 
 ```sh

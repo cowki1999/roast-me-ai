@@ -6,7 +6,7 @@ const routes: Record<string, RegExp[]> = {
   GET: [
     /^(me|personas|goals)$/,
     new RegExp(`^goals/${id}(/timeline)?$`),
-    new RegExp(`^roasts/${id}$`),
+    new RegExp(`^roasts/${id}(/(speech|audio))?$`),
   ],
   POST: [/^goals$/, new RegExp(`^goals/${id}/(progress|achieve|abandon)$`)],
   PUT: [/^me\/settings$/],

@@ -43,6 +43,7 @@ import tools.jackson.databind.node.ObjectNode;
   properties = {
     "app.backend-user=test",
     "app.backend-password=test-password-with-16-chars",
+    "app.voice.dir=build/test-audio",
   }
 )
 class CoreIntegrationTest {
@@ -78,8 +79,34 @@ class CoreIntegrationTest {
     }
   }
 
+  /** Counts synthesis calls; disabled unless a test turns it on. */
+  static final class FakeVoice implements jp.roastme.domain.SpeechSynthesizer {
+
+    boolean enabled;
+    int calls;
+    final jp.roastme.voice.StubSynthesizer stub = new jp.roastme.voice.StubSynthesizer();
+
+    @Override
+    public boolean enabled() {
+      return enabled;
+    }
+
+    @Override
+    public Speech synthesize(String text, int style) {
+      calls++;
+      if (style == 666) throw new SpeechException("engine down", null);
+      return stub.synthesize(text, style);
+    }
+  }
+
   @TestConfiguration
   static class Fakes {
+
+    @Bean
+    @Primary
+    FakeVoice fakeVoice() {
+      return new FakeVoice();
+    }
 
     @Bean
     @Primary
@@ -104,6 +131,12 @@ class CoreIntegrationTest {
 
   @Autowired
   FakeWriter writer;
+
+  @Autowired
+  FakeVoice voiceEngine;
+
+  @Autowired
+  jp.roastme.voice.VoiceService voice;
 
   @Autowired
   GoalService goals;
@@ -134,6 +167,13 @@ class CoreIntegrationTest {
     writer.enabled = false;
     writer.reply = brief -> ok("「" + brief.body() + "」か。次も見せてみろよ。", "smug", "OK");
     writer.briefs.clear();
+    voiceEngine.enabled = false;
+    voiceEngine.calls = 0;
+    db.update("DELETE FROM roast_audio");
+    db.update(
+      "INSERT INTO voices(id,name,credit_text,is_active,engine,engine_style_id) VALUES ('test-voice','テスト','VOICEVOX:テスト',true,'voicevox',1) ON CONFLICT (id) DO UPDATE SET engine_style_id=1"
+    );
+    db.update("UPDATE personas SET default_voice_id='test-voice' WHERE id='rival'");
     db.update(
       "UPDATE user_settings SET auto_paused=false,manual_paused=false,resume_allowed_at=null,roast_intensity='NORMAL'"
     );
@@ -452,6 +492,69 @@ class CoreIntegrationTest {
     assertThat(db.queryForObject("SELECT count(*) FROM llm_calls", Integer.class))
       .as("costs stay after deletion")
       .isEqualTo(3);
+  }
+
+  @Test
+  void speechIsSynthesizedOnceThenServedFromDisk() throws Exception {
+    voiceEngine.enabled = true;
+    UUID r = reportRoast(goal(), "10分だけ進んだ", "PARTIAL");
+    var first = voice.audio(r);
+    var second = voice.audio(r);
+    assertThat(voiceEngine.calls).isEqualTo(1);
+    assertThat(second.wav()).isEqualTo(first.wav());
+    assertThat(second.mouth()).isEqualTo(first.mouth());
+    assertThat(first.durationMs()).isPositive();
+    assertThat(voice.status())
+      .containsEntry("enabled", true)
+      .containsEntry("creditText", "VOICEVOX:テスト");
+    mvc
+      .perform(
+        get("/api/v1/roasts/" + r + "/audio").with(
+          httpBasic("test", "test-password-with-16-chars")
+        )
+      )
+      .andExpect(status().isOk())
+      .andExpect(
+        org.springframework.test.web.servlet.result.MockMvcResultMatchers.content().contentType("audio/wav")
+      );
+    // Losing the file (cleared data dir) synthesizes again instead of failing.
+    java.nio.file.Files.delete(java.nio.file.Path.of("build/test-audio", r + ".wav"));
+    voice.audio(r);
+    assertThat(voiceEngine.calls).isEqualTo(2);
+  }
+
+  @Test
+  void hiddenRoastsHaveNoVoice() {
+    voiceEngine.enabled = true;
+    UUID g = goal();
+    UUID p = (UUID) part(progress.report(g, "x", report("誤入力", "NOT_DONE")), "progressLog").get("id");
+    UUID deleted = (UUID) db.queryForObject(
+      "SELECT id FROM roasts WHERE progress_log_id=?",
+      UUID.class,
+      p
+    );
+    progress.delete(g, p);
+    assertThatThrownBy(() -> voice.audio(deleted))
+      .isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.status).isEqualTo(404));
+    UUID taunt = reportRoast(g, "進んだ", "DONE");
+    settings.update(new SettingsService.SettingsInput("NORMAL", true));
+    assertThatThrownBy(() -> voice.audio(taunt))
+      .isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.status).isEqualTo(404));
+    assertThat(voiceEngine.calls).isZero();
+  }
+
+  @Test
+  void withoutAnEngineOrVoiceTheRivalStaysTextOnly() {
+    UUID r = reportRoast(goal(), "進んだ", "DONE");
+    assertThat(voice.status()).containsEntry("enabled", false);
+    assertThatThrownBy(() -> voice.audio(r))
+      .isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.status).isEqualTo(503));
+    voiceEngine.enabled = true;
+    db.update("UPDATE voices SET engine_style_id=666 WHERE id='test-voice'");
+    assertThatThrownBy(() -> voice.audio(r))
+      .as("engine failure is a 503, nothing stored")
+      .isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.status).isEqualTo(503));
+    assertThat(db.queryForObject("SELECT count(*) FROM roast_audio", Integer.class)).isZero();
   }
 
   @Test

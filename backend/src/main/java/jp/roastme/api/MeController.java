@@ -14,10 +14,16 @@ public class MeController {
 
   private final SettingsService settings;
   private final RoastService roasts;
+  private final jp.roastme.voice.VoiceService voice;
 
-  public MeController(SettingsService settings, RoastService roasts) {
+  public MeController(
+    SettingsService settings,
+    RoastService roasts,
+    jp.roastme.voice.VoiceService voice
+  ) {
     this.settings = settings;
     this.roasts = roasts;
+    this.voice = voice;
   }
 
   @ApiResponse(
@@ -31,6 +37,7 @@ public class MeController {
 
   private Object withGeneration(java.util.Map<String, Object> me) {
     me.put("generation", roasts.generation());
+    me.put("speech", voice.status());
     return me;
   }
 

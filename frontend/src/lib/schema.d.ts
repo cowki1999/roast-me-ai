@@ -180,6 +180,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/roasts/{id}/audio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["audio"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/roasts/{id}/speech": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["speech"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -232,6 +264,15 @@ export interface components {
             safety: components["schemas"]["Safety"];
             /** Format: int64 */
             settingsRevision: number;
+            speech: components["schemas"]["SpeechStatus"];
+        };
+        MouthCue: {
+            /** Format: int64 */
+            endMs: number;
+            /** @enum {string} */
+            shape: "a" | "i" | "u" | "e" | "o" | "closed";
+            /** Format: int64 */
+            startMs: number;
         };
         Persona: {
             description: string;
@@ -278,6 +319,17 @@ export interface components {
         SettingsInput: {
             paused?: boolean;
             roastIntensity?: string;
+        };
+        Speech: {
+            audioUrl: string;
+            creditText: string | null;
+            /** Format: int64 */
+            durationMs: number;
+            mouth: components["schemas"]["MouthCue"][];
+        };
+        SpeechStatus: {
+            creditText: string | null;
+            enabled: boolean;
         };
         Timeline: {
             items: components["schemas"]["TimelineItem"][];
@@ -581,6 +633,50 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["Roast"];
+                };
+            };
+        };
+    };
+    audio: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
+                };
+            };
+        };
+    };
+    speech: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Speech"];
                 };
             };
         };

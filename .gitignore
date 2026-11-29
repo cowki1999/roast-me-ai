@@ -11,3 +11,6 @@
 **/test-results/
 **/playwright-report/
 artifacts/
+
+# Synthesized audio (local)
+data/

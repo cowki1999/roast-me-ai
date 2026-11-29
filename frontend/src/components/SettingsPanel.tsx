@@ -29,6 +29,11 @@ export default function SettingsPanel() {
               : "AIは未接続です。定型文で返答します。"}
           </p>
           <p>
+            {me.speech.enabled
+              ? `声: ${me.speech.creditText}`
+              : "声は未設定です（VOICEVOXを起動し、VOICE_PROVIDER=voicevox で起動すると喋ります）。"}
+          </p>
+          <p>
             今月の生成費用（日本時間）:{" "}
             {usd(me.generation.monthlySpentMicroUsd)} /{" "}
             {usd(me.generation.monthlyLimitMicroUsd)}

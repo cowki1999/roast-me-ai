@@ -156,6 +156,9 @@
           "settingsRevision": {
             "format": "int64",
             "type": "integer"
+          },
+          "speech": {
+            "$ref": "#/components/schemas/SpeechStatus"
           }
         },
         "required": [
@@ -164,7 +167,37 @@
           "persona",
           "roastIntensity",
           "safety",
-          "settingsRevision"
+          "settingsRevision",
+          "speech"
+        ],
+        "type": "object"
+      },
+      "MouthCue": {
+        "properties": {
+          "endMs": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "shape": {
+            "enum": [
+              "a",
+              "i",
+              "u",
+              "e",
+              "o",
+              "closed"
+            ],
+            "type": "string"
+          },
+          "startMs": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "endMs",
+          "shape",
+          "startMs"
         ],
         "type": "object"
       },
@@ -327,6 +360,54 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "Speech": {
+        "properties": {
+          "audioUrl": {
+            "type": "string"
+          },
+          "creditText": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "durationMs": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "mouth": {
+            "items": {
+              "$ref": "#/components/schemas/MouthCue"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "audioUrl",
+          "creditText",
+          "durationMs",
+          "mouth"
+        ],
+        "type": "object"
+      },
+      "SpeechStatus": {
+        "properties": {
+          "creditText": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "enabled": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "creditText",
+          "enabled"
+        ],
         "type": "object"
       },
       "Timeline": {
@@ -838,6 +919,69 @@
         },
         "tags": [
           "me-controller"
+        ]
+      }
+    },
+    "/api/v1/roasts/{id}/audio": {
+      "get": {
+        "operationId": "audio",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "voice-controller"
+        ]
+      }
+    },
+    "/api/v1/roasts/{id}/speech": {
+      "get": {
+        "operationId": "speech",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Speech"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "voice-controller"
         ]
       }
     }

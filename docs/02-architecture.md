@@ -13,8 +13,9 @@
 - 本文は投稿リクエスト内で同期生成する。非同期ジョブ・リース・復旧の基盤は持たない。
 - 生成器は `domain.RoastWriter` ポートの裏に置く。`LLM_PROVIDER` で `none`（定型文のみ、既定）と `stub`（外部通信なしの決定的な応答）を切り替える。Claude APIのアダプタは `ANTHROPIC_API_KEY` を用意してから追加する。
 - 費用記録は別トランザクションで書き、投稿が失敗しても残す。所有者行のロックは `FOR NO KEY UPDATE` にして、その外部キー確認とぶつからないようにしている。
-- 音声は再生要求時に合成し、保存してから返す。同じ煽りの2回目以降は保存済みを返す。
-- 音声の保存先は `backend/build/` ではなく、設定可能な永続ディレクトリ（既定 `./data/audio`、Git対象外）。
+- 音声は再生要求時に合成し、保存してから返す（`GET /roasts/{id}/speech` が合成と口形タイミング、`/audio` がWAV）。同じ煽りの2回目以降は保存済みを返す。
+- 音声の保存先は `backend/build/` ではなく、設定可能な永続ディレクトリ（`AUDIO_DIR`、既定はリポジトリ直下の `data/audio`、Git対象外）。
+- 合成エンジンは `domain.SpeechSynthesizer` ポートの裏に置き、`VOICE_PROVIDER` で `none` / `stub` / `voicevox` を切り替える。
 
 ## バックエンドの分割
 
@@ -45,14 +46,15 @@
 - 追加:
   - `llm_calls`（V5）— 呼び出しごとのモデル、プロンプト版、結果（OK/INVALID/REFUSED/FAILED）、入出力トークン、実費（micro USD）、推定かどうか、レイテンシ。生成元の報告を削除しても残す
   - `roasts` に `emotion`・`safety_flag`・`llm_call_id`（V5）
-  - `roast_audio` — 煽りID、話者、ファイルキー、長さ、口形タイミング（JSON）
-- 変更: `voices` / `personas` の仮データを、選定した話者とライバルの名前に置き換える
+  - `roast_audio`（V7）— 煽りID、声、ファイルキー、長さ、口形タイミング（JSON）
+  - `voices` に `engine`・`engine_style_id`（V7）
+- 変更: ライバルの名前（V6）と声（V7、黒沢冴白）を登録済み
 - F-07 の一言は `roasts.trigger = 'CHECK_IN'` として保存する（報告に紐づかない）
 
 ## APIの変更
 
 - 投稿の `requestVideo` と応答の `videoDecision` / `videoUrl` / `VIDEO_*` 状態を削除する。
 - 応答に `emotion` を追加する。
-- `GET /roasts/{id}/audio` で音声（初回は合成）、`GET /roasts/{id}/visemes` で口形タイミングを返す。
+- `GET /roasts/{id}/speech` で音声URL・長さ・口形タイミング・クレジット（初回は合成）、`GET /roasts/{id}/audio` でWAVを返す。
 - `POST /check-in` でアプリ起動時の一言を取得する（該当なしなら空）。
 - 変更時は `backend/openapi.json` とフロントの生成型を同時に更新する。

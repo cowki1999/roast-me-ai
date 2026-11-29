@@ -28,3 +28,10 @@ app:
     output-micro-usd-per-mtok: ${LLM_OUTPUT_MICRO_USD_PER_MTOK:500000}
     # Booked when a call may have been billed but its usage is unknown.
     unknown-call-micro-usd: ${LLM_UNKNOWN_CALL_MICRO_USD:2000}
+  voice:
+    # none: text only. stub: silent audio, no engine. voicevox: local VOICEVOX Engine.
+    provider: ${VOICE_PROVIDER:none}
+    voicevox-url: ${VOICEVOX_URL:http://127.0.0.1:50021}
+    timeout-seconds: ${VOICEVOX_TIMEOUT_SECONDS:15}
+    # Synthesized audio; relative paths resolve from the backend's working directory.
+    dir: ${AUDIO_DIR:../data/audio}

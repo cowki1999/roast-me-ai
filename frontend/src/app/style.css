@@ -559,3 +559,13 @@ h1 {
     font-size: 11px;
   }
 }
+.speak {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 6px;
+}
+.rival .speak button {
+  color: inherit;
+  border-color: currentColor;
+}

@@ -7,6 +7,7 @@ export type Me = components["schemas"]["Me"];
 export type Timeline = components["schemas"]["Timeline"];
 export type GoalResult = components["schemas"]["GoalResult"];
 export type ProgressResult = components["schemas"]["ProgressResult"];
+export type Speech = components["schemas"]["Speech"];
 
 export const progressCategories = [
   ["DONE", "できた"],

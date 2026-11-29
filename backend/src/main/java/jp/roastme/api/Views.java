@@ -111,6 +111,7 @@ public final class Views {
       "safety",
       "persona",
       "generation",
+      "speech",
     }
   )
   public record Me(
@@ -119,7 +120,30 @@ public final class Views {
     long settingsRevision,
     Safety safety,
     Persona persona,
-    Generation generation
+    Generation generation,
+    SpeechStatus speech
+  ) {}
+
+  @Schema(requiredProperties = { "enabled", "creditText" })
+  public record SpeechStatus(
+    boolean enabled,
+    @Schema(nullable = true) String creditText
+  ) {}
+
+  @Schema(requiredProperties = { "shape", "startMs", "endMs" })
+  public record MouthCue(
+    @Schema(allowableValues = { "a", "i", "u", "e", "o", "closed" })
+    String shape,
+    long startMs,
+    long endMs
+  ) {}
+
+  @Schema(requiredProperties = { "audioUrl", "durationMs", "mouth", "creditText" })
+  public record Speech(
+    String audioUrl,
+    long durationMs,
+    List<MouthCue> mouth,
+    @Schema(nullable = true) String creditText
   ) {}
 
   @Schema(

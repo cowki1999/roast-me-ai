@@ -25,7 +25,8 @@ class ArchitectureTest {
         "jp.roastme.settings..",
         "jp.roastme.timeline..",
         "jp.roastme.llm..",
-        "jp.roastme.budget.."
+        "jp.roastme.budget..",
+        "jp.roastme.voice.."
       )
       .check(new ClassFileImporter().importPackages("jp.roastme"));
   }

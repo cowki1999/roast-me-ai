@@ -89,9 +89,8 @@ export default function GoalDetail({ goalId }: { goalId: string }) {
             </p>
           )}
           <small>
-            {me?.generation.enabled
-              ? "声とアバターは準備中。今はテキストで返します。"
-              : "AIは未接続です。定型文で返します。"}
+            {me?.generation.enabled ? "" : "AIは未接続です。定型文で返します。"}
+            {me?.speech.creditText ? ` 声: ${me.speech.creditText}` : ""}
           </small>
         </div>
       </section>
